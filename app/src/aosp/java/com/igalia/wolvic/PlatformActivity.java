@@ -6,12 +6,19 @@
 package com.igalia.wolvic;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
 import android.view.KeyEvent;
 
 import com.google.androidgamesdk.GameActivity;
 import com.igalia.wolvic.ui.widgets.WidgetManagerDelegate;
+import com.igalia.wolvic.utils.DeviceType;
 
 public class PlatformActivity extends GameActivity {
+
+    private static final String ANDROID_XR_OPENXR_FEATURE = "android.software.xr.api.openxr";
+    private static final String HAND_TRACKING_PERMISSION = "android.permission.HAND_TRACKING";
+    private static final int HAND_TRACKING_PERMISSION_REQUEST_CODE = 1144;
 
     public static boolean filterPermission(final String aPermission) {
         // Dummy implementation.
@@ -31,8 +38,24 @@ public class PlatformActivity extends GameActivity {
     }
 
     protected String getEyeTrackingPermissionString() {
-        // FIXME: currently returning MagicLeap2 string, should be generalized to other devices.
-        return "com.magicleap.permission.EYE_TRACKING";
+        return isAndroidXRDevice() ? "android.permission.EYE_TRACKING_FINE"
+                                   : "com.magicleap.permission.EYE_TRACKING";
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        final boolean isAndroidXR = isAndroidXRDevice();
+        DeviceType.setAndroidXR(isAndroidXR);
+        super.onCreate(savedInstanceState);
+        if (isAndroidXR
+                && checkSelfPermission(HAND_TRACKING_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{HAND_TRACKING_PERMISSION},
+                    HAND_TRACKING_PERMISSION_REQUEST_CODE);
+        }
+    }
+
+    private boolean isAndroidXRDevice() {
+        return getPackageManager().hasSystemFeature(ANDROID_XR_OPENXR_FEATURE);
     }
 
     @Override
