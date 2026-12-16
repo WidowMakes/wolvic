@@ -314,7 +314,8 @@ XrResult OpenXRInputSource::GetActionState(XrAction action, bool* value) const
     info.subactionPath = mSubactionPath;
 
     RETURN_IF_XR_FAILED(xrGetActionStateBoolean(mSession, &info, &state), mInstance);
-    *value = state.currentState;
+    // Per the OpenXR spec, currentState retains the last reported value when inactive.
+    *value = state.isActive ? static_cast<bool>(state.currentState) : false;
 
     return XR_SUCCESS;
 }
@@ -330,7 +331,8 @@ XrResult OpenXRInputSource::GetActionState(XrAction action, float* value) const
     info.subactionPath = mSubactionPath;
 
     RETURN_IF_XR_FAILED(xrGetActionStateFloat(mSession, &info, &state));
-    *value = state.currentState;
+    // Per the OpenXR spec, currentState retains the last reported value when inactive.
+    *value = state.isActive ? state.currentState : 0.0f;
 
     return XR_SUCCESS;
 }
@@ -346,7 +348,8 @@ XrResult OpenXRInputSource::GetActionState(XrAction action, XrVector2f* value) c
     info.subactionPath = mSubactionPath;
 
     RETURN_IF_XR_FAILED(xrGetActionStateVector2f(mSession, &info, &state));
-    *value = state.currentState;
+    // Per the OpenXR spec, currentState retains the last reported value when inactive.
+    *value = state.isActive ? state.currentState : XrVector2f { 0.0f, 0.0f };
 
     return XR_SUCCESS;
 }
