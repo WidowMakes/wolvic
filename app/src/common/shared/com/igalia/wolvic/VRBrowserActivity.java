@@ -1428,6 +1428,12 @@ public class VRBrowserActivity extends PlatformActivity implements WidgetManager
 
     @Keep
     @SuppressWarnings("unused")
+    private boolean isAndroidXR() {
+        return DeviceType.isAndroidXR();
+    }
+
+    @Keep
+    @SuppressWarnings("unused")
     private void setDeviceType(int aType) {
         DeviceType.setType(aType);
         setUseHardwareAcceleration();

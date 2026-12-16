@@ -7,6 +7,7 @@
 #include "vrb/ConcreteClass.h"
 #include "vrb/Logger.h"
 #include "JNIUtil.h"
+#include "DeviceUtils.h"
 
 namespace {
 
@@ -52,6 +53,8 @@ const char* const kGetActiveEnvironment = "getActiveEnvironment";
 const char* const kGetActiveEnvironmentSignature = "()Ljava/lang/String;";
 const char* const kGetPointerColor = "getPointerColor";
 const char* const kGetPointerColorSignature = "()I";
+const char* const kIsAndroidXR = "isAndroidXR";
+const char* const kIsAndroidXRSignature = "()Z";
 const char* const kSetDeviceType = "setDeviceType";
 const char* const kSetDeviceTypeSignature = "(I)V";
 const char* const kHaltActivity = "haltActivity";
@@ -103,6 +106,7 @@ jmethodID sCheckTogglePassthrough = nullptr;
 jmethodID sResetWindowsPosition = nullptr;
 jmethodID sGetActiveEnvironment = nullptr;
 jmethodID sGetPointerColor = nullptr;
+jmethodID sIsAndroidXR = nullptr;
 jmethodID sSetDeviceType = nullptr;
 jmethodID sHaltActivity = nullptr;
 jmethodID sHandlePoorPerformance = nullptr;
@@ -157,6 +161,10 @@ VRBrowser::InitializeJava(JNIEnv* aEnv, jobject aActivity) {
   sResetWindowsPosition = FindJNIMethodID(sEnv, sBrowserClass, kResetWindowsPosition, kResetWindowsPositionSignature);
   sGetActiveEnvironment = FindJNIMethodID(sEnv, sBrowserClass, kGetActiveEnvironment, kGetActiveEnvironmentSignature);
   sGetPointerColor = FindJNIMethodID(sEnv, sBrowserClass, kGetPointerColor, kGetPointerColorSignature);
+  sIsAndroidXR = FindJNIMethodID(sEnv, sBrowserClass, kIsAndroidXR, kIsAndroidXRSignature);
+  if (sIsAndroidXR) {
+    DeviceUtils::SetAndroidXRDevice(sEnv->CallBooleanMethod(sActivity, sIsAndroidXR) == JNI_TRUE);
+  }
   sSetDeviceType = FindJNIMethodID(sEnv, sBrowserClass, kSetDeviceType, kSetDeviceTypeSignature);
   sHaltActivity = FindJNIMethodID(sEnv, sBrowserClass, kHaltActivity, kHaltActivitySignature);
   sHandlePoorPerformance = FindJNIMethodID(sEnv, sBrowserClass, kHandlePoorPerformance, kHandlePoorPerformanceSignature);

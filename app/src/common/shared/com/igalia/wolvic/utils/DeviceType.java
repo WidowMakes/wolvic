@@ -11,7 +11,7 @@ import com.igalia.wolvic.BuildConfig;
 
 public class DeviceType {
     // These values need to match those in Device.h
-    @IntDef(value = {Unknown, OculusGo, OculusQuest, ViveFocus, ViveFocusPlus, PicoNeo2, PicoG2, PicoNeo3, OculusQuest2, HVR3DoF, HVR6DoF, Pico4x, MetaQuestPro, LynxR1, LenovoA3, LenovoVRX, MagicLeap2, MetaQuest3, VisionGlass, Pico4U, PfdmYVR1, PfdmYVR2, PfdmMR})
+    @IntDef(value = {Unknown, OculusGo, OculusQuest, ViveFocus, ViveFocusPlus, PicoNeo2, PicoG2, PicoNeo3, OculusQuest2, HVR3DoF, HVR6DoF, Pico4x, MetaQuestPro, LynxR1, LenovoA3, LenovoVRX, MagicLeap2, MetaQuest3, VisionGlass, Pico4U, PfdmYVR1, PfdmYVR2, PfdmMR, GalaxyXR, XrealAura})
     public @interface Type {}
     public static final int Unknown = 0;
     public static final int OculusGo = 1;
@@ -36,8 +36,11 @@ public class DeviceType {
     public static final int PfdmYVR1 = 21;
     public static final int PfdmYVR2 = 22;
     public static final int PfdmMR = 23;
+    public static final int GalaxyXR = 24;
+    public static final int XrealAura = 25;
 
     private static @Type int mType = Unknown;
+    private static volatile boolean sIsAndroidXR = false;
     private static String mDeviceName = "Unknown Device";
 
     public static void setType(@Type int aType) {
@@ -99,6 +102,12 @@ public class DeviceType {
             case PfdmMR:
                 mDeviceName = "PFDM MR";
                 break;
+            case GalaxyXR:
+                mDeviceName = "Galaxy XR";
+                break;
+            case XrealAura:
+                mDeviceName = "XREAL Aura";
+                break;
             default:
                 mDeviceName = "Unknown Device";
                 break;
@@ -136,6 +145,14 @@ public class DeviceType {
     
     public static boolean isPfdmXR() {
         return BuildConfig.FLAVOR_platform.toLowerCase().contains("pfdmxr");
+    }
+
+    public static void setAndroidXR(boolean isAndroidXR) {
+        sIsAndroidXR = isAndroidXR;
+    }
+
+    public static boolean isAndroidXR() {
+        return sIsAndroidXR || mType == GalaxyXR || mType == XrealAura;
     }
 
     public static String getDeviceTypeId() {
