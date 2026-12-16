@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.gson.JsonParser
 import com.igalia.wolvic.browser.SettingsStore
+import com.igalia.wolvic.utils.DeviceType
 import com.igalia.wolvic.utils.EnvironmentUtils
 import com.igalia.wolvic.utils.TestFileUtils
 import org.junit.Assert.*
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -27,6 +29,14 @@ class EnvironmentsTest {
         val app = ApplicationProvider.getApplicationContext<TestApplication>()
         settingStore = SettingsStore.getInstance(app)
         context = ApplicationProvider.getApplicationContext()
+        DeviceType.setAndroidXR(false)
+        DeviceType.setType(DeviceType.Unknown)
+    }
+
+    @After
+    fun tearDown() {
+        DeviceType.setAndroidXR(false)
+        DeviceType.setType(DeviceType.Unknown)
     }
 
     @Test
@@ -172,6 +182,40 @@ class EnvironmentsTest {
         assertArrayEquals(expected, EnvironmentUtils.getExternalEnvironments(context, "1.10.1"))
         assertEquals(env, EnvironmentUtils.getExternalEnvironmentById(context, env.value, "1.10.1"))
         assertEquals(env, EnvironmentUtils.getExternalEnvironmentByPayload(context, payload, "1.10.1"))
+    }
+
+    @Test
+    fun `Android XR detection and environment payload format`() {
+        settingStore.setRemoteProperties(TestFileUtils.readTextFile(javaClass.classLoader!!, "environments/targetVersionEnvs.json"))
+        val env = settingStore.remoteProperties!!["1"]!!.environments!![0]
+
+        assertFalse(DeviceType.isAndroidXR())
+        assertArrayEquals(arrayOf(".ktx", ".jpg", ".png"), EnvironmentUtils.getSupportedEnvExtensions())
+        assertEquals("https://mixedreality.mozilla.org/FirefoxReality/envs/wolvic/space.zip",
+                EnvironmentUtils.getEnvironmentPayload(env))
+
+        DeviceType.setType(DeviceType.MagicLeap2)
+        assertFalse(DeviceType.isAndroidXR())
+        assertEquals("https://mixedreality.mozilla.org/FirefoxReality/envs/wolvic/space.zip",
+                EnvironmentUtils.getEnvironmentPayload(env))
+
+        DeviceType.setType(DeviceType.GalaxyXR)
+        assertTrue(DeviceType.isAndroidXR())
+        assertArrayEquals(arrayOf(".jpg", ".png"), EnvironmentUtils.getSupportedEnvExtensions())
+        assertEquals("https://mixedreality.mozilla.org/FirefoxReality/envs/wolvic/space_misc_srgb.zip",
+                EnvironmentUtils.getEnvironmentPayload(env))
+
+        DeviceType.setType(DeviceType.XrealAura)
+        assertTrue(DeviceType.isAndroidXR())
+        assertEquals("https://mixedreality.mozilla.org/FirefoxReality/envs/wolvic/space_misc_srgb.zip",
+                EnvironmentUtils.getEnvironmentPayload(env))
+
+        DeviceType.setType(DeviceType.Unknown)
+        DeviceType.setAndroidXR(true)
+        assertTrue(DeviceType.isAndroidXR())
+        assertArrayEquals(arrayOf(".jpg", ".png"), EnvironmentUtils.getSupportedEnvExtensions())
+        assertEquals("https://mixedreality.mozilla.org/FirefoxReality/envs/wolvic/space_misc_srgb.zip",
+                EnvironmentUtils.getEnvironmentPayload(env))
     }
 
 }
