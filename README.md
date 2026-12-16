@@ -70,7 +70,7 @@ You can build for different devices:
 - **`lynx`**: Lynx R1
 - **`spaces`**: Lenovo A3
 - **`visionglass`**: Huawei Vision Glass
-- **`aosp`**: MagicLeap2 (but should work for any other AOSP device using OpenXR)
+- **`aosp`**: Magic Leap 2 and Android XR headsets (e.g. Samsung Galaxy XR, XREAL Aura)
 - **`pfdmxr`**: PFDM YVR1, PFDM YVR2 and PFDM MR
 
 For testing on a non-VR device:
