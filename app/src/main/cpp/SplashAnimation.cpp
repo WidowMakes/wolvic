@@ -5,6 +5,7 @@
 
 #include "SplashAnimation.h"
 #include "DeviceDelegate.h"
+#include "DeviceUtils.h"
 #include "VRLayer.h"
 #include "VRLayerNode.h"
 #include "vrb/ConcreteClass.h"
@@ -37,7 +38,8 @@ struct SplashAnimation::State {
   timespec start;
   float time;
   bool firstDraw;
-  State(): time(-1), firstDraw(true)
+  bool flipY;
+  State(): time(-1), firstDraw(true), flipY(false)
   {
   }
 
@@ -68,7 +70,7 @@ struct SplashAnimation::State {
 #if PICOXR
                                    0, aTexture->GetHeight(), aTexture->GetWidth(), 0,
 #else
-                                   0, 0, aTexture->GetWidth(), aTexture->GetHeight(),
+                                   0, flipY ? aTexture->GetHeight() : 0, aTexture->GetWidth(), flipY ? 0 : aTexture->GetHeight(),
 #endif
                                    GL_COLOR_BUFFER_BIT, GL_LINEAR));
     layer->Unbind();
@@ -82,6 +84,9 @@ SplashAnimation::Load(vrb::RenderContextPtr& aContext, const DeviceDelegatePtr& 
   if (m.logo) {
     return;
   }
+#if !defined(PICOXR)
+  m.flipY = DeviceUtils::IsAndroidXRDevice();
+#endif
   vrb::CreationContextPtr create = m.context.lock();
 #if OCULUSVR || PICOXR || PFDMXR
   VRB_GL_CHECK(glDisable(GL_FRAMEBUFFER_SRGB_EXT));

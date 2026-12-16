@@ -463,11 +463,18 @@ android {
     androidComponents {
         onVariants(selector().all()) { variant ->
             def platform = variant.productFlavors.get(0).second
+            def abi = variant.productFlavors.get(1).second
             def store = variant.productFlavors.get(3).second
 
             // Adjust the applicationId so it matches what the store expects.
             if (platform == "visionglass" && store == "generic") {
                 variant.applicationId.set("com.igalia.wolvic.world.visionglass")
+            }
+
+            // Share the sRGB PNG cubemaps across Oculus, PFDM, and non-x64 AOSP variants
+            // without duplicating assets or bloating x64 Magic Leap 2 APKs.
+            if (platform == "oculusvr" || platform == "pfdmxr" || (platform == "aosp" && abi != "x64")) {
+                variant.sources.assets?.addStaticSourceDirectory("src/cubemap_srgb/assets")
             }
         }
     }

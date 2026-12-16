@@ -4,6 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "Skybox.h"
+#include "DeviceUtils.h"
 #include "VRLayer.h"
 #include "VRLayerNode.h"
 #include "vrb/ConcreteClass.h"
@@ -254,9 +255,9 @@ FileDoesNotExist (const std::string& aName) {
 std::string
 Skybox::ValidateCustomSkyboxAndFindFileExtension(const std::string& aBasePath) {
 #if defined(PICOXR) || defined(OCULUSVR) || defined(PFDMXR)
-  const std::string& colorSpace = "_srgb";
+  const std::string colorSpace = "_srgb";
 #else
-  const std::string& colorSpace = "";
+  const std::string colorSpace = DeviceUtils::IsAndroidXRDevice() ? "_srgb" : "";
 #endif
   auto path = [&](const std::string& name, const std::string& extension) {
       return aBasePath + "/" + name + colorSpace + extension;

@@ -20,8 +20,10 @@ public class EnvironmentUtils {
 
     public static final String ENVS_FOLDER = "envs";
     public static final String BUILTIN_ENVS_PREFIX = "cubemap/";
-    public static String[] SUPPORTED_ENV_EXTENSIONS = (DeviceType.isOculusBuild() || DeviceType.isPfdmXR()) ?
-            new String[]{".jpg", ".png"} : new String[]{".ktx", ".jpg", ".png"};
+    public static String[] getSupportedEnvExtensions() {
+        return (DeviceType.isOculusBuild() || DeviceType.isPfdmXR() || DeviceType.isAndroidXR()) ?
+                new String[]{".jpg", ".png"} : new String[]{".ktx", ".jpg", ".png"};
+    }
 
     /**
      * Gets the ouput path for a given environment id.
@@ -100,7 +102,7 @@ public class EnvironmentUtils {
             if (envDirectory.exists() && envDirectory.isDirectory()) {
                 File[] envFiles = envDirectory.listFiles(file -> {
                     String fileName = file.getName().toLowerCase();
-                    return file.isFile() && Arrays.stream(SUPPORTED_ENV_EXTENSIONS).anyMatch(fileName::endsWith);
+                    return file.isFile() && Arrays.stream(getSupportedEnvExtensions()).anyMatch(fileName::endsWith);
                 });
                 return envFiles != null && envFiles.length >= 6;
             }
@@ -209,10 +211,10 @@ public class EnvironmentUtils {
      */
     @Nullable
     public static String getEnvironmentPayload(Environment env) {
-        if (DeviceType.isPicoXR() || DeviceType.isOculusBuild() || DeviceType.isPfdmXR()) {
+        if (DeviceType.isPicoXR() || DeviceType.isOculusBuild() || DeviceType.isPfdmXR() || DeviceType.isAndroidXR()) {
             String payload = env.getPayload();
-            // Meta Quest (after v69) do not support compressed textures for the cubemap.
-            String format = DeviceType.isOculusBuild() || DeviceType.isPfdmXR() ? "_misc" : "_ktx";
+            // Meta Quest (after v69) and Android XR do not support compressed textures for the cubemap.
+            String format = (DeviceType.isOculusBuild() || DeviceType.isPfdmXR() || DeviceType.isAndroidXR()) ? "_misc" : "_ktx";
             int at = payload.lastIndexOf(".");
             return payload.substring(0, at) + format + "_srgb" + payload.substring(at);
         }

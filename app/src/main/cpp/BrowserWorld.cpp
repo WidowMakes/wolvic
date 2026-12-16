@@ -9,6 +9,7 @@
 #include "FadeAnimation.h"
 #include "Device.h"
 #include "DeviceDelegate.h"
+#include "DeviceUtils.h"
 #include "EngineSurfaceTexture.h"
 #include "ExternalBlitter.h"
 #include "ExternalVR.h"
@@ -2098,14 +2099,15 @@ BrowserWorld::CreateSkyBox(const std::string& aBasePath, const std::string& aExt
 #if defined(OCULUSVR) || defined(PICOXR) || defined(PFDMXR)
   bool usesSRGB = true;
 #else
-  bool usesSRGB = false;
+  bool usesSRGB = DeviceUtils::IsAndroidXRDevice();
 #endif
 
 #if defined(OCULUSVR) || defined(PFDMXR)
   // Meta Quest (after v69) does not support compressed textures for the cubemap.
   const std::string extension = aExtension.empty() ? ".png" : aExtension;
 #else
-  const std::string extension = aExtension.empty() ? ".ktx" : aExtension;
+  const std::string defaultExt = DeviceUtils::IsAndroidXRDevice() ? ".png" : ".ktx";
+  const std::string extension = aExtension.empty() ? defaultExt : aExtension;
 #endif
   GLenum glFormat;
   if (usesSRGB)
