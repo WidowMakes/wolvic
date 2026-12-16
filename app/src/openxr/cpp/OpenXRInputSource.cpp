@@ -130,12 +130,7 @@ XrResult OpenXRInputSource::Initialize()
     // Initialize hand tracking, if supported
     if (OpenXRExtensions::IsExtensionSupported(XR_EXT_HAND_TRACKING_EXTENSION_NAME) &&
             OpenXRExtensions::sXrCreateHandTrackerEXT != nullptr) {
-        XrHandTrackerCreateInfoEXT handTrackerInfo{XR_TYPE_HAND_TRACKER_CREATE_INFO_EXT};
-        handTrackerInfo.hand = (mHandeness == OpenXRHandFlags::Right) ? XR_HAND_RIGHT_EXT : XR_HAND_LEFT_EXT;
-        handTrackerInfo.handJointSet = XR_HAND_JOINT_SET_DEFAULT_EXT;
-
-        RETURN_IF_XR_FAILED(OpenXRExtensions::sXrCreateHandTrackerEXT(mSession, &handTrackerInfo,
-                                                                      &mHandTracker));
+        TryCreateHandTracker();
 
         mSupportsHandJointsMotionRangeInfo = OpenXRExtensions::IsExtensionSupported(XR_EXT_HAND_JOINTS_MOTION_RANGE_EXTENSION_NAME);
         mSupportsFBHandTrackingAim = OpenXRExtensions::IsExtensionSupported(XR_FB_HAND_TRACKING_AIM_EXTENSION_NAME);
@@ -535,9 +530,55 @@ void OpenXRInputSource::ReleaseHandMeshBuffer() {
     mHandMeshMSFT.buffers.push_back(buffer);
 }
 
-bool OpenXRInputSource::GetHandTrackingInfo(XrTime predictedDisplayTime, XrSpace localSpace, const vrb::Matrix& head) {
-    if (OpenXRExtensions::sXrLocateHandJointsEXT == XR_NULL_HANDLE || mHandTracker == XR_NULL_HANDLE)
+bool OpenXRInputSource::TryCreateHandTracker()
+{
+    if (mHandTracker != XR_NULL_HANDLE)
+        return true;
+    if (OpenXRExtensions::sXrCreateHandTrackerEXT == nullptr)
         return false;
+
+    XrHandTrackerCreateInfoEXT handTrackerInfo{XR_TYPE_HAND_TRACKER_CREATE_INFO_EXT};
+    handTrackerInfo.hand = (mHandeness == OpenXRHandFlags::Right) ? XR_HAND_RIGHT_EXT : XR_HAND_LEFT_EXT;
+    handTrackerInfo.handJointSet = XR_HAND_JOINT_SET_DEFAULT_EXT;
+
+    const XrResult result = OpenXRExtensions::sXrCreateHandTrackerEXT(mSession, &handTrackerInfo, &mHandTracker);
+    if (XR_FAILED(result)) {
+        mHandTracker = XR_NULL_HANDLE;
+        mHandTrackerRetry = (result != XR_ERROR_FEATURE_UNSUPPORTED &&
+                             result != XR_ERROR_EXTENSION_NOT_PRESENT);
+        if (result != mLastHandTrackerError) {
+            mLastHandTrackerError = result;
+            VRB_WARN("OpenXR: sXrCreateHandTrackerEXT failed (result=%d, retry=%d)",
+                     static_cast<int>(result), mHandTrackerRetry ? 1 : 0);
+        }
+        return false;
+    }
+
+    mHandTrackerRetry = false;
+    mLastHandTrackerError = XR_SUCCESS;
+    return true;
+}
+
+bool OpenXRInputSource::GetHandTrackingInfo(XrTime predictedDisplayTime, XrSpace localSpace, const vrb::Matrix& head) {
+    if (OpenXRExtensions::sXrLocateHandJointsEXT == XR_NULL_HANDLE)
+        return false;
+
+    if (mHandTracker == XR_NULL_HANDLE) {
+        if (!mHandTrackerRetry)
+            return false;
+        // Initialize() already attempted creation; seed timer on first frame and back off up to 30s.
+        if (mLastHandTrackerRetryTime == 0) {
+            mLastHandTrackerRetryTime = predictedDisplayTime;
+            return false;
+        }
+        if ((predictedDisplayTime - mLastHandTrackerRetryTime) < mHandTrackerRetryIntervalNs)
+            return false;
+        mLastHandTrackerRetryTime = predictedDisplayTime;
+        constexpr XrTime kMaxRetryIntervalNs = 30000000000LL;
+        mHandTrackerRetryIntervalNs = std::min(mHandTrackerRetryIntervalNs * 2, kMaxRetryIntervalNs);
+        if (!TryCreateHandTracker())
+            return false;
+    }
 
     // Update hand locations
     XrHandJointsLocateInfoEXT locateInfo { XR_TYPE_HAND_JOINTS_LOCATE_INFO_EXT };
