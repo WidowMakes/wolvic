@@ -303,7 +303,6 @@ android {
 
         aosp {
             dimension = "platform"
-            targetSdk = 29
             externalNativeBuild {
                 cmake {
                     cppFlags " -DAOSP -DOPENXR -I" + file("src/openxr/cpp").absolutePath
@@ -427,6 +426,7 @@ android {
 
         magicleap {
             dimension = "store"
+            targetSdk = 29
         }
     }
 
