@@ -8,6 +8,8 @@ namespace crow {
 
 #define ANDROID_OS_BUILD_ID "ro.build.display.id"
 #define ANDROID_OS_MODEL_ID "ro.product.vendor.model"
+#define ANDROID_OS_DEVICE_ID "ro.product.vendor.device"
+#define ANDROID_OS_MANUFACTURER_ID "ro.product.vendor.manufacturer"
 
 // Get the Build ID of the current Android system.
 inline const char* GetBuildIdString(char* out) {
@@ -18,6 +20,16 @@ inline const char* GetBuildIdString(char* out) {
 // Retrieves the model name from Android OS. Returns the amount of chars of the model.
 inline int PopulateDeviceModelString(char* model) {
   return __system_property_get(ANDROID_OS_MODEL_ID, model);
+}
+
+// Retrieves the hardware device name from Android OS. Returns the amount of chars of the device.
+inline int PopulateDeviceNameString(char* device) {
+  return __system_property_get(ANDROID_OS_DEVICE_ID, device);
+}
+
+// Retrieves the hardware manufacturer name from Android OS. Returns the amount of chars of the manufacturer.
+inline int PopulateDeviceManufacturerString(char* manufacturer) {
+  return __system_property_get(ANDROID_OS_MANUFACTURER_ID, manufacturer);
 }
 
 // Parse a version string into an array of integers of size resultSize.

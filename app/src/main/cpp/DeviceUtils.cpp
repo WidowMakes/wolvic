@@ -4,6 +4,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "DeviceUtils.h"
+
+#include <cstring>
 #include "vrb/Matrix.h"
 #include "vrb/Quaternion.h"
 #include "vrb/Transform.h"
@@ -13,6 +15,7 @@
 namespace crow {
 
 std::unordered_map<std::string, device::DeviceType> DeviceUtils::deviceNamesMap;
+bool DeviceUtils::sIsAndroidXRDevice = false;
 
 vrb::Matrix
 DeviceUtils::CalculateReorientationMatrix(const vrb::Matrix& aHeadTransform, const vrb::Vector& aHeightPosition) {
@@ -142,8 +145,16 @@ vrb::GeometryPtr DeviceUtils::GetSphereGeometry(vrb::CreationContextPtr& context
 }
 
 device::DeviceType DeviceUtils::GetDeviceTypeFromSystem() {
-    char model[128];
-    int length = PopulateDeviceModelString(model);
+    char deviceName[128] = {};
+    if (PopulateDeviceNameString(deviceName) > 0 && strcmp(deviceName, "axrpuck") == 0) {
+        return device::XrealAura;
+    }
+
+    char model[128] = {};
+    PopulateDeviceModelString(model);
+    if (strncmp(model, "SM-I610", 7) == 0) {
+        return device::GalaxyXR;
+    }
 
     if (deviceNamesMap.empty()) {
         deviceNamesMap.emplace("Quest", device::OculusQuest);
@@ -163,6 +174,7 @@ device::DeviceType DeviceUtils::GetDeviceTypeFromSystem() {
         deviceNamesMap.emplace("YVR 1", device::PfdmYVR1);
         deviceNamesMap.emplace("YVR 2", device::PfdmYVR2);
         deviceNamesMap.emplace("PFDM MR", device::PfdmMR);
+        deviceNamesMap.emplace("Android XR Puck", device::XrealAura);
     }
 
     auto device = deviceNamesMap.find(model);
@@ -170,7 +182,26 @@ device::DeviceType DeviceUtils::GetDeviceTypeFromSystem() {
         VRB_WARN("Device %s is not supported", model);
         return device::UnknownType;
     }
+    if (device->second == device::XrealAura) {
+        char manufacturer[128] = {};
+        if (PopulateDeviceManufacturerString(manufacturer) <= 0 || strcmp(manufacturer, "XREAL") != 0) {
+            VRB_WARN("Device %s from manufacturer %s is not an XREAL Aura", model, manufacturer);
+            return device::UnknownType;
+        }
+    }
     return device->second;
+}
+
+void DeviceUtils::SetAndroidXRDevice(bool aIsAndroidXR) {
+    sIsAndroidXRDevice = aIsAndroidXR;
+}
+
+bool DeviceUtils::IsAndroidXRDevice() {
+    if (sIsAndroidXRDevice) {
+        return true;
+    }
+    const device::DeviceType type = GetDeviceTypeFromSystem();
+    return type == device::GalaxyXR || type == device::XrealAura;
 }
 
 }

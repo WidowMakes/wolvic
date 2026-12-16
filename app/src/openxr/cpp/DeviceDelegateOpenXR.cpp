@@ -751,6 +751,8 @@ struct DeviceDelegateOpenXR::State {
       case device::PfdmYVR1:
       case device::PfdmYVR2:
       case device::PfdmMR:
+      case device::GalaxyXR:
+      case device::XrealAura:
         suggestedRefreshRate = 90.0;
         break;
       case device::OculusQuest:
